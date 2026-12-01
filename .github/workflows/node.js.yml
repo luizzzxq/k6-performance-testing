@@ -16,7 +16,7 @@ jobs:
       - uses: grafana/setup-k6-action@v1
       - name: Start QuickPizza
         run: |
-          docker run -d --name quickpizza -p 3333:3333 grafana/quickpizza:latest
+          docker run -d --name quickpizza -p 3333:3333 ghcr.io/grafana/quickpizza-local:latest
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:3333/api/health; then exit 0; fi
             sleep 2
