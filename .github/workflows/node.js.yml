@@ -1,23 +1,37 @@
 name: K6 Performance Testing
-
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
-    branches: [master]
-  schedule:
-    - cron: '0 12 * * *'
-
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   run-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Setup K6
-        uses: grafana/setup-k6-action@v1.2.2
-      - name: Run local k6 test
-        uses: grafana/run-k6-action@v1.4.0
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Start QuickPizza
+        run: |
+          docker run -d --name quickpizza -p 3333:3333 grafana/quickpizza:latest
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3333/api/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs quickpizza
+          exit 1
+      - name: Run k6
+        env:
+          BASE_URL: http://localhost:3333
+          K6_WEB_DASHBOARD: 'true'
+          K6_WEB_DASHBOARD_EXPORT: src/output/dashboard.html
+        run: k6 run src/tests/Tests.spec.js
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          path: src/tests
+          name: k6-reports
+          path: src/output/*.html

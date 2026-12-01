@@ -1,21 +1,22 @@
 import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporter/latest/dist/bundle.js';
 import { textSummary } from 'https://jslib.k6.io/k6-summary/0.0.1/index.js';
 import http from 'k6/http';
-import { check } from 'k6';
+import { check, sleep } from 'k6';
 import { Trend, Rate } from 'k6/metrics';
 
-export const getContactsDuration = new Trend('get_contacts', true);
-export const RateContentOK = new Rate('content_OK');
+export const healthDuration = new Trend('get_health_duration', true);
+export const contentOK = new Rate('content_OK');
 
 export const options = {
+  vus: 7,
   thresholds: {
-    http_req_failed: ['rate<0.30'],
-    get_contacts: ['p(99)<500'],
-    content_OK: ['rate>0.95']
+    http_req_duration: ['p(90)<6800'],
+    http_req_failed: ['rate<0.25']
   },
   stages: [
-    { duration: '5s', target: 2 },
-    { duration: '5s', target: 6 }
+    { duration: '1m', target: 92 },
+    { duration: '1m30s', target: 92 },
+    { duration: '1m', target: 0 }
   ]
 };
 
@@ -27,23 +28,26 @@ export function handleSummary(data) {
 }
 
 export default function () {
-  const baseUrl = 'https://test.k6.io/';
+  const baseUrl = __ENV.BASE_URL || 'http://localhost:3333';
+  const res = http.get(`${baseUrl.replace(/\/$/, '')}/api/health`, {
+    headers: { Accept: 'application/json' },
+    timeout: '10s'
+  });
 
-  const params = {
-    headers: {
-      'Content-Type': 'application/json'
-    }
-  };
+  let validJson = false;
+  try {
+    const body = res.json();
+    validJson = body !== null && typeof body === 'object';
+  } catch (_) {
+    validJson = false;
+  }
 
-  const OK = 200;
-
-  const res = http.get(`${baseUrl}`, params);
-
-  getContactsDuration.add(res.timings.duration);
-
-  RateContentOK.add(res.status === OK);
+  healthDuration.add(res.timings.duration);
+  contentOK.add(res.status === 200 && validJson);
 
   check(res, {
-    'GET Contacts - Status 200': () => res.status === OK
+    'GET Health - Status 200': r => r.status === 200,
+    'GET Health - JSON valido': () => validJson
   });
+  sleep(1);
 }

@@ -6,8 +6,9 @@
   "scripts": {
     "format": "prettier --write \"**/**.[jt]s?(x)\"",
     "verify": "prettier --check \"**/**.[jt]s?(x)\"",
-    "test": "k6 run --out web-dashboard -e K6_WEB_DASHBOARD_EXPORT=src/output/dashboard.html src/tests/Tests.spec.js",
-    "ci": "npm run format && npm run verify && npm run test"
+    "test": "k6 run --out web-dashboard src/tests/Tests.spec.js",
+    "ci": "npm run format && npm run verify && npm run test:report",
+    "test:report": "node -e \"process.env.K6_WEB_DASHBOARD_EXPORT='src/output/dashboard.html'; require('child_process').execSync('npm run test', {stdio: 'inherit'})\""
   },
   "devDependencies": {
     "k6": "^0.0.0",

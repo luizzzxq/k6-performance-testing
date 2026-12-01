@@ -1,20 +1,39 @@
-# Grafana K6 Performance Testing 
+# Grafana k6 — Teste de desempenho QuickPizza
 
-## GitHub Actions + SonarCloud
+API de demonstração QuickPizza. Execute a carga de 92 VUs somente em instância própria ou autorizada, configurando BASE_URL.
 
-[![K6 Performance Testing](https://github.com/ugioni/k6-performance-testing/actions/workflows/node.js.yml/badge.svg)](https://github.com/ugioni/k6-performance-testing/actions/workflows/node.js.yml)
+Endpoint: GET /api/health. Sem envio de dados ou credenciais.
 
-</br>
+## Objetivo
+Avaliar disponibilidade, tempo de resposta e validade do JSON sob carga progressiva.
 
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=ugioni_playwright-e2e&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=ugioni_playwright-e2e)
+## Cenário
+- Início com 7 VUs.
+- 1 minuto de subida até 92 VUs.
+- 1 minuto e 30 segundos com 92 VUs.
+- 1 minuto de redução até zero.
+- Duração nominal: 3 minutos e 30 segundos.
+- Pausa de 1 segundo por iteração.
 
-## Getting Started
+## Critérios de aprovação
+- Menos de 25% de requisições com falha.
+- Percentil 90 do tempo de resposta inferior a 6800 ms.
 
-In order to execute this project you must follow the steps below:
+## Execução no Windows
+Instale Node.js 22+ e Grafana k6 (https://grafana.com/docs/k6/latest/set-up/install-k6/).
+No terminal, na pasta do projeto:
 
-1. Install [Node JS](https://nodejs.org/) (version >= 22.x)
-1. Install [Grafana K6](https://dl.k6.io/msi/k6-latest-amd64.msi)
-1. Run `npm i --save-dev` to install all the project dependencies
-1. Run `npm run ci` to execute the entire test suite
+```powershell
+npm install
+$env:BASE_URL = "http://localhost:3333"
+npm run ci
+```
 
-All execution reports can be found in `src/output`.
+Os relatórios são gerados em `src/output/index.html` e `src/output/dashboard.html`.
+Os imports remotos do relatório exigem acesso à internet.
+
+## Situação da validação
+O script foi preparado, mas não executado contra a API neste ambiente: k6 não está instalado e a resolução DNS externa falhou. Os relatórios antigos foram removidos para evitar confusão com resultados novos. Execute localmente para obter métricas reais. Os limites são metas propostas, não resultados medidos.
+
+## API local e GitHub Actions
+Inicie a API com `docker run --rm -p 3333:3333 grafana/quickpizza:latest` antes do teste local. A pipeline inicia seu próprio container, aguarda o endpoint, executa o k6 e disponibiliza os relatórios em Artifacts. Dispara em main/master ou manualmente. A execução remota ainda precisa ser confirmada no GitHub.
