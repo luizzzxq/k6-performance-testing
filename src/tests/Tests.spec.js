@@ -29,7 +29,7 @@ export function handleSummary(data) {
 
 export default function () {
   const baseUrl = __ENV.BASE_URL || 'http://localhost:3333';
-  const res = http.get(`${baseUrl.replace(/\/$/, '')}/api/health`, {
+  const res = http.get(`${baseUrl.replace(/\/$/, '')}/api/config`, {
     headers: { Accept: 'application/json' },
     timeout: '10s'
   });
